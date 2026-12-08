@@ -59,10 +59,12 @@ function normalizeDb(db) {
 
 // ---------- 存储：Upstash Redis（线上） ----------
 function createRedisStore(env) {
-  const redis = new Redis({
-    url: env.UPSTASH_REDIS_REST_URL,
-    token: env.UPSTASH_REDIS_REST_TOKEN,
-  });
+  const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL || env.REDIS_REST_URL;
+  const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN || env.REDIS_REST_TOKEN;
+  if (!url || !token) {
+    throw new Error('服务器未配置 Upstash：请在 Worker 的 Variables and Secrets 添加 UPSTASH_REDIS_REST_URL 与 UPSTASH_REDIS_REST_TOKEN');
+  }
+  const redis = new Redis({ url, token });
 
   return {
     async readDb() {
@@ -213,7 +215,7 @@ function applyStatusChange(order, status, productMap) {
 }
 
 export async function handleRequest(request, env, options = {}) {
-  const store = options.store || createRedisStore(env || {});
+
   const method = (request.method || 'GET').toUpperCase();
   const url = new URL(request.url);
   const segments = url.pathname.split('/').filter(Boolean);
@@ -228,6 +230,7 @@ export async function handleRequest(request, env, options = {}) {
       return respond(200, { ok: true, time: new Date().toISOString() });
     }
 
+    const store = options.store || createRedisStore(env || {});
     const db = await store.readDb();
     const token = getBearer(request);
     const seller = token ? await store.hasToken(token) : false;
