@@ -8,6 +8,10 @@ const TOKEN_TTL_SECONDS = 8 * 60 * 60;
 const PHONE_RE = /^1[3-9]\d{9}$/;
 const ORDER_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled'];
 
+// 内置默认 Upstash 凭据（用户要求写死，方便无需在 Worker 配置环境变量；环境变量仍优先）
+const DEFAULT_UPSTASH_URL = 'https://exact-monkfish-166469.upstash.io';
+const DEFAULT_UPSTASH_TOKEN = 'gQAAAAAAAopFAAIgcDI4YzYyNzg2YmE4YWM0YTkxYjI4MDU0MDdhZjFkNWE3Yw';
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'Content-Type,Authorization',
@@ -59,8 +63,8 @@ function normalizeDb(db) {
 
 // ---------- 存储：Upstash Redis（线上） ----------
 function createRedisStore(env) {
-  const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL || env.REDIS_REST_URL;
-  const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN || env.REDIS_REST_TOKEN;
+  const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL || env.REDIS_REST_URL || DEFAULT_UPSTASH_URL;
+  const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN || env.REDIS_REST_TOKEN || DEFAULT_UPSTASH_TOKEN;
   if (!url || !token) {
     throw new Error('服务器未配置 Upstash：请在 Worker 的 Variables and Secrets 添加 UPSTASH_REDIS_REST_URL 与 UPSTASH_REDIS_REST_TOKEN');
   }
